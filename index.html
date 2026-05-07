@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Giải mã ô chữ GenZ</title>
+  <style>
+    :root {
+      --blue-1: #031b4e;
+      --blue-2: #063a91;
+      --blue-3: #00d5ff;
+      --neon: #6cf6ff;
+      --yellow: #ffd93d;
+      --orange: #ff9f1c;
+      --text: #eaffff;
+      --deep: #00122e;
+      --wrong: #ff3b6b;
+      --right: #38ff9c;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Arial, Helvetica, sans-serif;
+      color: var(--text);
+      overflow-x: hidden;
+      background:
+        radial-gradient(circle at 20% 10%, rgba(0, 213, 255, .35), transparent 30%),
+        radial-gradient(circle at 85% 20%, rgba(109, 99, 255, .32), transparent 32%),
+        radial-gradient(circle at 50% 90%, rgba(0, 255, 179, .22), transparent 30%),
+        linear-gradient(135deg, var(--blue-1), var(--blue-2) 50%, #071c67);
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px);
+      background-size: 42px 42px;
+      mask-image: radial-gradient(circle, #000 30%, transparent 90%);
+    }
+
+    .app {
+      width: min(1180px, 96vw);
+      margin: 0 auto;
+      padding: 22px 0 120px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .title-card {
+      text-align: center;
+      padding: 18px 20px;
+      margin-bottom: 22px;
+      border: 2px solid rgba(108,246,255,.55);
+      border-radius: 24px;
+      background: rgba(0, 20, 70, .55);
+      box-shadow: 0 0 26px rgba(0,213,255,.45), inset 0 0 20px rgba(255,255,255,.06);
+      backdrop-filter: blur(8px);
+    }
+
+    .title-card h1 {
+      margin: 0 0 8px;
+      font-size: clamp(30px, 5vw, 58px);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: #ffffff;
+      text-shadow: 0 0 12px var(--neon), 0 6px 0 rgba(0,0,0,.25);
+    }
+
+    .title-card h2 {
+      margin: 0;
+      font-size: clamp(18px, 2.4vw, 30px);
+      color: #d7ffff;
+      text-shadow: 0 0 10px rgba(255,255,255,.65);
+    }
+
+    .board-wrap {
+      padding: 22px;
+      border-radius: 28px;
+      border: 2px solid rgba(255,255,255,.18);
+      background: rgba(2, 28, 87, .58);
+      box-shadow: 0 18px 50px rgba(0,0,0,.28), inset 0 0 35px rgba(0, 213, 255, .10);
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 14px 0;
+      min-height: 54px;
+      transition: transform .25s ease;
+    }
+
+    .row:nth-child(1) { margin-left: 10px; }
+    .row:nth-child(2) { margin-left: 90px; }
+    .row:nth-child(3) { margin-left: 40px; }
+    .row:nth-child(4) { margin-left: 145px; }
+    .row:nth-child(5) { margin-left: 70px; }
+    .row:nth-child(6) { margin-left: 180px; }
+    .row:nth-child(7) { margin-left: 25px; }
+
+    .q-btn {
+      width: 52px;
+      height: 52px;
+      border: 0;
+      border-radius: 16px;
+      cursor: pointer;
+      color: #001b52;
+      font-size: 24px;
+      font-weight: 900;
+      background: linear-gradient(145deg, #ffffff, #80f7ff 45%, #28bfff);
+      box-shadow: 0 7px 0 #0467a0, 0 0 18px rgba(108,246,255,.8);
+      transition: .18s ease;
+      flex: 0 0 auto;
+    }
+
+    .q-btn:hover { transform: translateY(-3px) scale(1.06); }
+    .q-btn:active { transform: translateY(3px); box-shadow: 0 3px 0 #0467a0; }
+    .q-btn.solved { background: linear-gradient(145deg, #d9ffe7, #38ff9c); box-shadow: 0 7px 0 #128d58, 0 0 18px rgba(56,255,156,.8); }
+
+    .cells {
+      display: flex;
+      gap: 7px;
+      flex-wrap: nowrap;
+    }
+
+    .cell {
+      width: 48px;
+      height: 48px;
+      display: grid;
+      place-items: center;
+      border-radius: 12px;
+      color: #ffffff;
+      font-size: 25px;
+      font-weight: 900;
+      text-transform: uppercase;
+      background: linear-gradient(145deg, #0b8be8, #083eaa 58%, #031f66);
+      border: 1px solid rgba(255,255,255,.35);
+      box-shadow: 0 8px 0 rgba(0,0,0,.28), inset 0 0 12px rgba(255,255,255,.18), 0 0 16px rgba(0,213,255,.36);
+      text-shadow: 0 2px 0 rgba(0,0,0,.35);
+      user-select: none;
+    }
+
+    .cell.keyword {
+      color: #191000;
+      background: linear-gradient(145deg, #fff8a7, var(--yellow) 45%, #ffb703);
+      border: 2px solid #fff4af;
+      box-shadow: 0 8px 0 #a56b00, inset 0 0 16px rgba(255,255,255,.65), 0 0 23px rgba(255,217,61,.9);
+    }
+
+    .cell.keyword.hidden-key {
+      background: linear-gradient(145deg, #fff4af, #ffcf33 45%, #e99a00);
+    }
+
+    .hint-bar {
+      position: fixed;
+      right: 20px;
+      bottom: 18px;
+      width: min(430px, calc(100vw - 40px));
+      padding: 74px 16px 16px;
+      border-radius: 24px;
+      border: 2px solid rgba(255,255,255,.35);
+      background: rgba(0, 22, 68, .78);
+      box-shadow: 0 18px 40px rgba(0,0,0,.38), inset 0 0 18px rgba(255,255,255,.08);
+      backdrop-filter: blur(10px);
+      z-index: 20;
+    }
+
+    .guess-toggle {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      border: 0;
+      padding: 14px 18px;
+      border-radius: 17px;
+      cursor: pointer;
+      font-size: 18px;
+      font-weight: 900;
+      color: #003b9e;
+      background: linear-gradient(145deg, #ffc46b, var(--orange), #ff7b00);
+      box-shadow: 0 7px 0 #aa5200, 0 0 18px rgba(255,159,28,.7);
+      transition: .18s ease;
+    }
+
+    .guess-toggle:hover { transform: translateY(-2px); }
+    .guess-toggle:active { transform: translateY(3px); box-shadow: 0 3px 0 #aa5200; }
+
+    .guess-panel {
+      max-height: 0;
+      opacity: 0;
+      transform: translateY(15px) scale(.96);
+      overflow: hidden;
+      transition: max-height .35s ease, opacity .28s ease, transform .35s ease, margin .35s ease;
+      margin: 0;
+    }
+
+    .guess-panel.open {
+      max-height: 140px;
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      margin-bottom: 12px;
+    }
+
+    .guess-controls {
+      display: flex;
+      gap: 8px;
+    }
+
+    input {
+      width: 100%;
+      border: 2px solid rgba(108,246,255,.65);
+      outline: none;
+      border-radius: 14px;
+      padding: 13px 14px;
+      background: rgba(255,255,255,.95);
+      color: #052261;
+      font-size: 18px;
+      font-weight: 800;
+      text-transform: uppercase;
+      box-shadow: inset 0 2px 7px rgba(0,0,0,.15);
+    }
+
+    .check-btn, .confirm-btn {
+      border: 0;
+      border-radius: 14px;
+      padding: 12px 18px;
+      cursor: pointer;
+      font-weight: 900;
+      color: #001842;
+      background: linear-gradient(145deg, #b8ffef, #2fffd2, #00b4d8);
+      box-shadow: 0 5px 0 #00748d;
+      white-space: nowrap;
+    }
+
+    .hint {
+      margin: 0;
+      line-height: 1.35;
+      color: #eaffff;
+      font-size: 15px;
+    }
+
+    .wrong-line {
+      min-height: 22px;
+      margin: 8px 0 0;
+      color: #ffd1dc;
+      font-weight: 900;
+      text-shadow: 0 0 8px var(--wrong);
+    }
+
+    .modal, .toast, .celebrate-layer {
+      position: fixed;
+      inset: 0;
+      display: none;
+      z-index: 50;
+    }
+
+    .modal.show, .toast.show, .celebrate-layer.show { display: grid; place-items: center; }
+
+    .modal::before, .toast::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: rgba(0,8,28,.58);
+      backdrop-filter: blur(6px);
+    }
+
+    .question-card {
+      position: relative;
+      width: min(620px, 92vw);
+      padding: 26px;
+      border-radius: 26px;
+      background: linear-gradient(145deg, rgba(3,41,111,.96), rgba(0, 140, 210, .92));
+      border: 2px solid rgba(255,255,255,.45);
+      box-shadow: 0 20px 60px rgba(0,0,0,.42), 0 0 35px rgba(108,246,255,.45);
+      animation: popIn .22s ease;
+    }
+
+    .question-card h3 { margin: 0 0 12px; font-size: 28px; }
+    .question-card p { margin: 0 0 18px; font-size: 20px; line-height: 1.45; }
+
+    .modal-actions { display: flex; gap: 10px; margin-top: 14px; justify-content: flex-end; }
+
+    .close-btn {
+      border: 0;
+      border-radius: 14px;
+      padding: 12px 16px;
+      cursor: pointer;
+      font-weight: 900;
+      color: white;
+      background: linear-gradient(145deg, #ff7892, #ff2d55);
+      box-shadow: 0 5px 0 #a10025;
+    }
+
+    .toast-box {
+      position: relative;
+      padding: 24px 34px;
+      border-radius: 22px;
+      color: white;
+      font-size: 28px;
+      font-weight: 900;
+      text-align: center;
+      background: linear-gradient(145deg, #ff3b6b, #a90038);
+      border: 2px solid rgba(255,255,255,.45);
+      box-shadow: 0 18px 48px rgba(0,0,0,.4), 0 0 28px rgba(255,59,107,.65);
+      animation: shake .25s ease 2;
+    }
+
+    .celebrate-layer {
+      pointer-events: none;
+      background: radial-gradient(circle, rgba(255,255,255,.18), transparent 60%);
+      overflow: hidden;
+    }
+
+    .celebrate-text {
+      position: absolute;
+      top: 18%;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: clamp(34px, 6vw, 74px);
+      font-weight: 1000;
+      text-align: center;
+      color: #fff;
+      text-shadow: 0 0 14px #fff, 0 0 30px #ffdf00, 0 8px 0 rgba(0,0,0,.22);
+      animation: popIn .45s ease both;
+    }
+
+    .flower, .spark {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 18px;
+      height: 18px;
+      border-radius: 50% 50% 50% 0;
+      transform-origin: center;
+      animation: burst 1.6s ease-out forwards;
+      box-shadow: 0 0 18px currentColor;
+    }
+
+    .spark { width: 9px; height: 9px; border-radius: 50%; animation-duration: 1.25s; }
+
+    @keyframes burst {
+      from { transform: translate(-50%, -50%) rotate(var(--r)) scale(.2); opacity: 1; }
+      to { transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) rotate(calc(var(--r) + 420deg)) scale(1.25); opacity: 0; }
+    }
+
+    @keyframes popIn {
+      from { transform: scale(.86); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    @keyframes shake {
+      0%,100% { transform: translateX(0); }
+      25% { transform: translateX(-9px); }
+      75% { transform: translateX(9px); }
+    }
+
+    @media (max-width: 760px) {
+      .board-wrap { padding: 14px 8px; overflow-x: auto; }
+      .row, .row:nth-child(n) { margin-left: 0; }
+      .cell { width: 36px; height: 36px; font-size: 19px; border-radius: 9px; }
+      .q-btn { width: 42px; height: 42px; font-size: 20px; border-radius: 13px; }
+      .cells { gap: 5px; }
+      .hint-bar { right: 10px; bottom: 10px; width: calc(100vw - 20px); }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="title-card">
+      <h1>Trò chơi Giải mã ô chữ GenZ</h1>
+      <h2>🧪 Trợ lí giảng dạy của Thầy Lê Nguyễn Cường 🧪</h2>
+    </section>
+
+    <section class="board-wrap" id="board" aria-label="Bảng ô chữ"></section>
+  </main>
+
+  <aside class="hint-bar">
+    <button class="guess-toggle" id="guessToggle">Đoán từ khóa</button>
+    <div class="guess-panel" id="guessPanel">
+      <div class="guess-controls">
+        <input id="keywordInput" placeholder="Nhập từ khóa..." autocomplete="off" />
+        <button class="check-btn" id="checkKeyword">Kiểm tra</button>
+      </div>
+      <div class="wrong-line" id="keywordMsg"></div>
+    </div>
+    <p class="hint">Gợi ý: Từ khóa là “🔍 Từ khóa là tên một hợp chất hữu cơ thuộc loại ketone đơn giản nhất.”.</p>
+  </aside>
+
+  <section class="modal" id="modal">
+    <div class="question-card">
+      <h3 id="modalTitle">Câu 1</h3>
+      <p id="modalQuestion"></p>
+      <input id="answerInput" placeholder="Nhập đáp án viết liền, không dấu..." autocomplete="off" />
+      <div class="modal-actions">
+        <button class="close-btn" id="closeModal">Đóng</button>
+        <button class="confirm-btn" id="confirmAnswer">XÁC NHẬN</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="toast" id="toast"><div class="toast-box">Bạn sai rồi! Cố gắng lên</div></section>
+  <section class="celebrate-layer" id="celebrateLayer"><div class="celebrate-text">🎉 CHÍNH XÁC! 🎉</div></section>
+
+  <script>
+    const questions = [
+      { id: 1, question: 'Phenol tác dụng được với dung dịch base NaOH, chứng tỏ phenol có tính __________ yếu.', answer: 'ACID', keyIndex: 0 },
+      { id: 2, question: 'Alkane có 8 nguyên tử C trong phân tử có tên gọi là __________.', answer: 'OCTANE', keyIndex: 1 },
+      { id: 3, question: 'Alcohol CH₃CH₂OH có tên gọi thay thế là __________.', answer: 'ETHANOL', keyIndex: 0 },
+      { id: 4, question: 'Alcohol CH₃OH có tên gọi thay thế là __________.', answer: 'METHANOL', keyIndex: 2, hiddenSpecial: true },
+      { id: 5, question: 'Hợp chất C₆H₅OH có tên gọi là __________.', answer: 'PHENOL', keyIndex: 4 },
+      { id: 6, question: 'Phenol tác dụng với dung dịch __________ thu được kết tủa trắng.', answer: 'BROMINE', keyIndex: 5 },
+      { id: 7, question: 'Hợp chất có công thức cấu tạo C₆H₅–CH₃ có tên gọi là __________.', answer: 'TOLUENE', keyIndex: 5 }
+    ];
+
+    const keyword = 'ACETONE';
+    const displayOrder = shuffle([...questions]);
+    const board = document.getElementById('board');
+    const modal = document.getElementById('modal');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalQuestion = document.getElementById('modalQuestion');
+    const answerInput = document.getElementById('answerInput');
+    const confirmAnswer = document.getElementById('confirmAnswer');
+    const closeModal = document.getElementById('closeModal');
+    const toast = document.getElementById('toast');
+    const guessToggle = document.getElementById('guessToggle');
+    const guessPanel = document.getElementById('guessPanel');
+    const keywordInput = document.getElementById('keywordInput');
+    const checkKeyword = document.getElementById('checkKeyword');
+    const keywordMsg = document.getElementById('keywordMsg');
+    const celebrateLayer = document.getElementById('celebrateLayer');
+    let activeQuestion = null;
+
+    function shuffle(arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function normalize(text) {
+      return text.trim().toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '');
+    }
+
+    function speak(text) {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'vi-VN';
+      utter.rate = 0.95;
+      utter.pitch = 1;
+      utter.volume = 1;
+      window.speechSynthesis.speak(utter);
+    }
+
+    function playWrongSound() {
+      try {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioContext();
+        const now = ctx.currentTime;
+        [0, 0.18].forEach((offset) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(220, now + offset);
+          osc.frequency.exponentialRampToValueAtTime(150, now + offset + 0.12);
+          gain.gain.setValueAtTime(0.16, now + offset);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.14);
+          osc.connect(gain).connect(ctx.destination);
+          osc.start(now + offset);
+          osc.stop(now + offset + 0.15);
+        });
+        setTimeout(() => ctx.close(), 550);
+      } catch (e) {}
+    }
+
+    function renderBoard() {
+      board.innerHTML = '';
+      displayOrder.forEach((q, visualIndex) => {
+        const row = document.createElement('div');
+        row.className = 'row';
+        row.dataset.id = q.id;
+
+        const btn = document.createElement('button');
+        btn.className = 'q-btn';
+        btn.textContent = q.id;
+        btn.title = 'Câu ' + q.id;
+        btn.addEventListener('click', () => openQuestion(q));
+
+        const cells = document.createElement('div');
+        cells.className = 'cells';
+        q.answer.split('').forEach((letter, index) => {
+          const cell = document.createElement('div');
+          cell.className = 'cell';
+          if (index === q.keyIndex) {
+            cell.classList.add('keyword');
+            if (q.hiddenSpecial) cell.classList.add('hidden-key');
+            cell.dataset.special = 'true';
+          }
+          cell.dataset.letter = letter;
+          cell.textContent = '';
+          cells.appendChild(cell);
+        });
+
+        row.appendChild(btn);
+        row.appendChild(cells);
+        board.appendChild(row);
+      });
+    }
+
+    function openQuestion(q) {
+      activeQuestion = q;
+      modalTitle.textContent = 'Câu ' + q.id;
+      modalQuestion.textContent = q.question;
+      answerInput.value = '';
+      modal.classList.add('show');
+      setTimeout(() => answerInput.focus(), 60);
+    }
+
+    function closeQuestion() {
+      modal.classList.remove('show');
+      activeQuestion = null;
+    }
+
+    function fillAnswer(q) {
+      const row = board.querySelector(`.row[data-id="${q.id}"]`);
+      const cells = row.querySelectorAll('.cell');
+      cells.forEach((cell, index) => {
+        setTimeout(() => {
+          cell.textContent = cell.dataset.letter;
+          cell.animate([
+            { transform: 'scale(.65) rotateY(90deg)' },
+            { transform: 'scale(1.12) rotateY(0)' },
+            { transform: 'scale(1)' }
+          ], { duration: 360, easing: 'ease-out' });
+        }, index * 65);
+      });
+      row.querySelector('.q-btn').classList.add('solved');
+    }
+
+    function showWrongToast() {
+      toast.classList.add('show');
+      playWrongSound();
+      setTimeout(() => toast.classList.remove('show'), 1250);
+    }
+
+    function checkAnswer() {
+      if (!activeQuestion) return;
+      const ok = normalize(answerInput.value) === activeQuestion.answer;
+      if (ok) {
+        speak('Chính xác! Bạn giỏi quá');
+        fillAnswer(activeQuestion);
+        closeQuestion();
+      } else {
+        speak('Sai rồi, bạn cố gắng lên nào');
+        showWrongToast();
+        setTimeout(() => closeQuestion(), 1280);
+      }
+    }
+
+    function celebrate() {
+      celebrateLayer.classList.add('show');
+      celebrateLayer.querySelectorAll('.flower, .spark').forEach(el => el.remove());
+      const colors = ['#ff1744', '#ff9100', '#ffea00', '#00e676', '#00b0ff', '#3d5afe', '#d500f9'];
+      for (let i = 0; i < 170; i++) {
+        const el = document.createElement('span');
+        el.className = i % 3 === 0 ? 'spark' : 'flower';
+        const angle = Math.random() * Math.PI * 2;
+        const distance = 120 + Math.random() * 520;
+        const x = Math.cos(angle) * distance + 'px';
+        const y = Math.sin(angle) * distance + 'px';
+        el.style.setProperty('--x', x);
+        el.style.setProperty('--y', y);
+        el.style.setProperty('--r', Math.floor(Math.random() * 360) + 'deg');
+        el.style.color = colors[i % colors.length];
+        el.style.background = colors[i % colors.length];
+        el.style.animationDelay = (Math.random() * .22) + 's';
+        celebrateLayer.appendChild(el);
+      }
+      speak('Chính xác! Bạn giỏi quá');
+      setTimeout(() => celebrateLayer.classList.remove('show'), 2300);
+    }
+
+    guessToggle.addEventListener('click', () => {
+      guessPanel.classList.toggle('open');
+      keywordMsg.textContent = '';
+      if (guessPanel.classList.contains('open')) setTimeout(() => keywordInput.focus(), 250);
+    });
+
+    checkKeyword.addEventListener('click', () => {
+      if (normalize(keywordInput.value) === keyword) {
+        keywordMsg.textContent = '';
+        celebrate();
+      } else {
+        keywordMsg.textContent = 'Bạn sai rồi! Cố gắng lên nào!';
+        playWrongSound();
+        speak('Sai rồi, bạn cố gắng lên nào');
+      }
+    });
+
+    keywordInput.addEventListener('keydown', e => { if (e.key === 'Enter') checkKeyword.click(); });
+    answerInput.addEventListener('keydown', e => { if (e.key === 'Enter') checkAnswer(); });
+    confirmAnswer.addEventListener('click', checkAnswer);
+    closeModal.addEventListener('click', closeQuestion);
+    modal.addEventListener('click', e => { if (e.target === modal) closeQuestion(); });
+
+    renderBoard();
+  </script>
+</body>
+</html>
